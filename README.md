@@ -1,73 +1,80 @@
-# Welcome to your Lovable project
+# Bayes Swarm 🤖
 
-## Project info
+An interactive treasure hunt game for the Science Exhibition 2026. Players are challenged to find a hidden treasure on a 20×20 grid using proximity feedback and Bayesian reasoning.
 
-**URL**: https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID
+## Features
 
-## How can I edit this code?
+- **Interactive Grid-Based Hunting**: Click cells on a 20×20 grid to guess the treasure location
+- **Smart Proximity Feedback**: Get real-time feedback ranging from "🔥 Scorching hot!" to "❄️ Freezing cold!" based on distance from the treasure
+- **Multiple Lives System**: Players get 3 lives to find the treasure before the game ends
+- **Belief Visualization**: Real-time plots showing the distribution of guesses and proximity data
+- **Scoring System**: Earn points based on how close your guesses are to the treasure
+- **Persistent Leaderboard**: Track high scores with a local leaderboard that persists across sessions
+- **Player Registration**: Simple registration flow before starting the game
 
-There are several ways of editing your application.
+## Getting Started
 
-**Use Lovable**
+### Prerequisites
 
-Simply visit the [Lovable Project](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and start prompting.
+- Node.js & npm installed ([install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)) or Bun
 
-Changes made via Lovable will be committed automatically to this repo.
-
-**Use your preferred IDE**
-
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
-
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
-
-Follow these steps:
+### Installation & Development
 
 ```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
+# Clone the repository
+git clone https://github.com/Soham1010/treasure-hunt-explorer.git
 
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
+# Navigate to the project directory
+cd treasure-hunt-explorer
 
-# Step 3: Install the necessary dependencies.
-npm i
+# Install dependencies
+npm install
+# or with Bun:
+bun install
 
-# Step 4: Start the development server with auto-reloading and an instant preview.
+# Start the development server
 npm run dev
+# or with Bun:
+bun run dev
 ```
 
-**Edit a file directly in GitHub**
+The app will be available at `http://localhost:5173` with hot module reloading.
 
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
+## Building
 
-**Use GitHub Codespaces**
+```sh
+# Build for production
+npm run build
 
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
+# Preview the production build locally
+npm run preview
+```
 
-## What technologies are used for this project?
+## Testing
 
-This project is built with:
+```sh
+# Run tests once
+npm run test
 
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
+# Run tests in watch mode
+npm run test:watch
+```
 
-## How can I deploy this project?
+## Technology Stack
 
-Simply open [Lovable](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and click on Share -> Publish.
+- **Vite** - Fast build tool and dev server
+- **React** - UI framework
+- **TypeScript** - Type-safe JavaScript
+- **Tailwind CSS** - Utility-first CSS framework
+- **shadcn-ui** - High-quality React components
+- **React Router** - Client-side routing
+- **TanStack React Query** - Data fetching and caching
+- **Vitest** - Unit testing framework
 
-## Can I connect a custom domain to my Lovable project?
+## Project Structure
 
-Yes, you can!
-
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
-
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/features/custom-domain#custom-domain)
+- `src/pages/` - Main application pages
+- `src/components/` - Reusable React components
+- `src/hooks/` - Custom React hooks (game logic in `useGame.ts`)
+- `src/lib/` - Utility functions
+- `src/components/ui/` - shadcn-ui component library
