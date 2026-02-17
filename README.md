@@ -28,37 +28,13 @@ git clone https://github.com/Soham1010/treasure-hunt-explorer.git
 cd treasure-hunt-explorer
 
 # Install dependencies
-npm install
-# or with Bun:
 bun install
 
 # Start the development server
-npm run dev
-# or with Bun:
 bun run dev
 ```
 
 The app will be available at `http://localhost:5173` with hot module reloading.
-
-## Building
-
-```sh
-# Build for production
-npm run build
-
-# Preview the production build locally
-npm run preview
-```
-
-## Testing
-
-```sh
-# Run tests once
-npm run test
-
-# Run tests in watch mode
-npm run test:watch
-```
 
 ## Technology Stack
 
@@ -87,7 +63,7 @@ The integration is complete! You now have a 3-part system:
 3. **Simulation**: Python Script (Logic)
 
 ### Prerequisites
-Ensure your virtual environment is active:
+Ensure your virtual environment is active (IN ALL 3 TERMINALS):
 ```bash
 source venv/bin/activate
 ```
