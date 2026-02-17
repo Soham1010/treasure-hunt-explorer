@@ -29,6 +29,7 @@ class Simulator:
             is_scout_team=False, debug=False, time_profiling_enable=False, measurement_noise_rate=0,
             depot_mode="single-depot", enable_log_simulation=True, simulation_configs=None):
         self.simulation_mode = simulation_configs.mode
+        self.measurement_noise_rate = measurement_noise_rate
         self.environment = simulation_configs.environment
         self.texture = simulation_configs.texture
         self.robot_type = simulation_configs.robot_type
@@ -246,6 +247,45 @@ class Simulator:
         if self.is_save_fig:
             self.fig_counter = 0
 
+    def reset_simulation(self):
+        print("!!! RESETTING SIMULATION !!!")
+        self.robots = {}
+        self.time_to_source = {}
+        self.time_to_reach = {}
+        self.is_on_the_path = {}
+        self.found_source = {}
+        self.mission_metrics = {}
+        
+        # Re-initialize robots (copied from __init__)
+        n_robots = self.n_robots
+        for robot_id in range(n_robots):
+            robot_name = 'robot-'+str(robot_id)
+            # Re-use stored args
+            if self.is_scout_team and robot_id == 0:
+                 tmp_bayes_swarm_args = {"bayes_swarm_mode": "explorative-penalized",
+                                        "local_penalizing_coef": self.bayes_swarm_args["local_penalizing_coef"],
+                                        "decision_making_mode": self.decision_making_mode,
+                                        "filtering_mode": self.bayes_swarm_args["filtering_mode"], "optimizers": self.bayes_swarm_args["optimizers"],
+                                        "enable_full_observation": self.is_full_observation,
+                                        "time_profiling_enable": self.bayes_swarm_args["time_profiling_enable"]}
+                 self.robots[robot_name] = Robot(robot_id, n_robots, tmp_bayes_swarm_args, self.source,
+                                                self.velocity, self.start_locations[robot_id,:], self.source_detection_range,
+                                                self.observation_frequency, self.measurement_noise_rate)
+            else:
+                self.robots[robot_name] = Robot(robot_id, n_robots, self.bayes_swarm_args, self.source,
+                                                self.velocity, self.start_locations[robot_id,:], self.source_detection_range,
+                                                self.observation_frequency, self.measurement_noise_rate)
+            
+            self.time_to_source[robot_name] = float('nan')
+            self.time_to_reach[robot_name] = float('nan')
+            self.is_on_the_path[robot_name] = False
+            self.found_source[robot_name] = [False, float('nan')]
+            self.mission_metrics[robot_name] = [-1, -1, -1, -1]
+
+
+
+
+
     def run(self):
         t = 0
         is_successed = False
@@ -279,9 +319,51 @@ class Simulator:
         is_not_terminated = True
         #self.time_max = 40
         while is_not_terminated:
+            # Check for external reset signal
+            reset_signal_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "reset_signal.txt")
+            if os.path.exists(reset_signal_path):
+                try:
+                    os.remove(reset_signal_path)
+                    self.reset_simulation()
+                    t = 0
+                    is_successed = False
+                    continue # Restart loop
+                except Exception as e:
+                    print(f"Error resetting: {e}")
+
+            # Check for external reset signal
+            reset_signal_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "reset_signal.txt")
+            if os.path.exists(reset_signal_path):
+                try:
+                    os.remove(reset_signal_path)
+                    self.reset_simulation()
+                    t = 0
+                    is_successed = False
+                    # Also need to re-plan initial waypoints
+                    robots_list = list(self.robots_list)
+                    if not self.is_full_observation:
+                        for irobot in robots_list:
+                            self.robots_location[irobot], _ = self.robots[irobot].get_robot_position()
+                    for irobot in robots_list:
+                        self.robots[irobot].plan_next_waypoint(t)
+                        if self.decision_making_mode == "bayes-swarm": 
+                            data_packet = self.robots[irobot].share_information()
+                            self.network.broadcast_information(t, irobot, data_packet)
+                            neighbours_list = self.network.get_neighbours_list(irobot, self.robots_location)
+                            for iirobot in neighbours_list:
+                                data_packet = self.network.get_information()
+                                self.robots[iirobot].receive_information(t, data_packet)
+                        self.robots[irobot].update_reached_waypoint()
+                    continue
+                except Exception as e:
+                    print(f"Error resetting: {e}")
+
+            # Continuous running for the game
             if t >= self.time_max:
-                is_not_terminated = False
-                break
+                t = 0 # Reset time
+                is_successed = False
+                # is_not_terminated = False
+                # break
 
             ## Moving robots based on the smallest allowed travel time (earlieast time one robot reaches to its waypoint).
             time_to_simulate, robot_key = self.get_smallest_allowed_travel_time()
@@ -301,7 +383,12 @@ class Simulator:
                 self.found_source[irobot] = self.robots[irobot].check_found_source()
                 if self.found_source[irobot][0] == True:
                     is_successed = True
-                    is_not_terminated = False
+                    # is_not_terminated = False
+                    print(f"Robot {irobot} found the source! Resetting...")
+                    time.sleep(2)
+                    t = 0
+                    self.found_source[irobot] = [False, float('nan')]
+                    
                     robot_successed = irobot
                     robot_dist_to_source = self.found_source[irobot][1]
                     if self.decision_making_mode == "bayes-swarm": 
@@ -501,41 +588,6 @@ class Simulator:
             
         i = 0
         for irobot in self.robots:
-        #     color = color_list[min(i,n_color-1)]
-        #     i += 1
-        #     robot_instance = self.robots[irobot]
-        #     robots_trajectory = robot_instance.get_robot_trajectory()
-        #     robots_observations = robot_instance.get_observations()
-        #     print("Robot-", irobot, " : ", len(robots_observations))
-        #     ax.plot(robots_trajectory[:,0], robots_trajectory[:,1], '-', color=color, label=irobot)
-        #     waypoints = robot_instance.get_robot_waypoints()
-        #     #ax.plot(waypoints[:,0], waypoints[:,1], '--s', color=color, label=irobot+"-w")
-        #     # if self.decision_making_mode == "bayes-swarm":
-        #     #     expected_source_location = robot_instance.get_expected_source()
-        #     #     if not (expected_source_location) == []:
-        #     #         ax.plot(expected_source_location[0], expected_source_location[1], 'X', color=color, label=irobot+"-expected-source")
-        #     if self.is_plot_per_decision:
-        #         if self.reached_robot_id == irobot:
-        #             ax.plot(robots_observations[:,0], robots_observations[:,1], '.', color="k", label=irobot)
-        #             if self.decision_making_mode == "bayes-swarm":
-        #                 Y_pred, _ = self.robots[irobot].gp_contour_data("belief", X1_true, X2_true)
-        #                 ax.contour(X1_true, X2_true, Y_pred, linestyles='dashed', colors=color)
-        #                 if is_tiled_plots:
-        #                     _, Y_std = self.robots[irobot].gp_contour_data("uncertainity", X1_true, X2_true)
-        #                     #self.model_final["gp_sigma"] = self.robots[irobot].get_knowledge_uncertainty_model()
-        #                     ax2.contourf(X1_true, X2_true, Y_std)
-        #     else:
-        #         if self.decision_making_mode == "bayes-swarm":
-        #             _, Y_std = self.robots[irobot].gp_contour_data("uncertainity", X1_true, X2_true)
-        #             #self.model_final["gp_sigma"] = self.robots[irobot].get_knowledge_uncertainty_model()
-        #             ax2.contourf(X1_true, X2_true, Y_std)
-        # ax.contour(X1_true, X2_true, Y_true, colors='gray')
-        # ax.set_aspect('equal', 'box')
-        # if is_tiled_plots:
-        #     ax2.set_aspect('equal', 'box')
-
-        # print("Robots: ", self.robots)
-
             Y_pred, _ = self.robots[irobot].gp_contour_data("belief", X1_true, X2_true)
             fig = plt.figure(figsize=(8, 6))
             ax = fig.add_subplot(111, projection="3d")
@@ -554,18 +606,24 @@ class Simulator:
 
             plt.tight_layout()
             plt.savefig("map.jpg")
-            plt.show()
-            
-        #ax.legend()
-        
-        # if self.is_save_fig:
-        #     plt.savefig(self.file_name+"_"+str(self.fig_counter)+'.pdf', format='pdf', dpi=300, bbox_inches='tight')
-        #     self.fig_counter += 1
+            plt.close()
+
+            # --- 2D Heatmap Plot ---
+            fig2, ax2 = plt.subplots(figsize=(6, 5))
+            # Use contourf or pcolormesh for heatmap
+            c = ax2.contourf(X1_true, X2_true, Y_pred, cmap="viridis", levels=20)
+            fig2.colorbar(c, ax=ax2)
+            ax2.set_title("Robot Belief Heatmap")
+            ax2.set_xlabel("X (m)")
+            ax2.set_ylabel("Y (m)")
+            plt.tight_layout()
+            plt.savefig("heatmap.jpg")
+            plt.close()
 
         sys.stdout.close()
         sys.stdout=stdoutOrigin
 
-        plt.show()
+        # plt.show()
 
     def get_mission_metrics(self):
         return self.mission_metrics_final

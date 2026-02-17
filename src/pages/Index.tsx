@@ -4,9 +4,11 @@ import GameGrid from "@/components/GameGrid";
 import GameStatus from "@/components/GameStatus";
 import Leaderboard from "@/components/Leaderboard";
 import BeliefPlots from "@/components/BeliefPlots";
+import Instructions from "@/components/Instructions";
+import { MAX_LIVES } from "@/hooks/useGame";
 
 const Index = () => {
-  const { state, leaderboard, register, guess, reset, gridSize } = useGame();
+  const { state, leaderboard, startRegistration, register, guess, reset, gridSize } = useGame();
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -23,12 +25,16 @@ const Index = () => {
           </div>
           <div className="flex items-center gap-4 text-xs text-muted-foreground font-mono">
             <span>🎯 {gridSize}×{gridSize} Grid</span>
-            <span>💚 3 Lives</span>
+            <span>💚 {MAX_LIVES} Lives</span>
           </div>
         </div>
       </header>
 
       <main className="max-w-7xl mx-auto px-4 py-8">
+        {state.phase === "instructions" && (
+          <Instructions onStart={startRegistration} />
+        )}
+
         {state.phase === "register" && (
           <div className="flex flex-col items-center gap-8 mt-12">
             <PlayerRegistration onRegister={register} />

@@ -1,0 +1,8 @@
+
++=======================================================
++ Timeout (120.416/100.000): Search mission failed!
++ The closest robot to the target is robot-0 with 9.742 meters distance.
++-------------------------------------------------------
++ Robot-robot-0 takes 2 decisions with a median computing time 8.349 (min: 3.844, max: 12.853); Mapping Error (MAE): 0.417.
++=======================================================
+

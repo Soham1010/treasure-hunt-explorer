@@ -1,14 +1,15 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 
 export interface Guess {
   x: number;
   y: number;
   distance: number;
   proximity: string;
+  score: number;
 }
 
 export interface GameState {
-  phase: "register" | "playing" | "finished";
+  phase: "instructions" | "register" | "playing" | "finished";
   playerName: string;
   lives: number;
   guesses: Guess[];
@@ -26,7 +27,7 @@ export interface LeaderboardEntry {
 }
 
 const GRID_SIZE = 20;
-const MAX_LIVES = 3;
+export const MAX_LIVES = 5;
 
 function randomCoord() {
   return Math.floor(Math.random() * GRID_SIZE);
@@ -66,21 +67,35 @@ function computeScore(distance: number): number {
 
 const LEADERBOARD_KEY = "bayes-swarm-leaderboard";
 
-export function loadLeaderboard(): LeaderboardEntry[] {
+export async function loadLeaderboard(): Promise<LeaderboardEntry[]> {
   try {
-    return JSON.parse(localStorage.getItem(LEADERBOARD_KEY) || "[]");
+    const res = await fetch('/api/leaderboard');
+    if (!res.ok) return [];
+    return await res.json();
   } catch {
     return [];
   }
 }
 
-function saveLeaderboard(entries: LeaderboardEntry[]) {
-  localStorage.setItem(LEADERBOARD_KEY, JSON.stringify(entries));
+async function saveLeaderboard(entry: LeaderboardEntry): Promise<LeaderboardEntry[] | null> {
+  try {
+    const res = await fetch('/api/leaderboard', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(entry),
+    });
+    if (res.ok) {
+      return await res.json();
+    }
+  } catch (err) {
+    console.error("Failed to save leaderboard:", err);
+  }
+  return null;
 }
 
 export function useGame() {
   const [state, setState] = useState<GameState>({
-    phase: "register",
+    phase: "instructions",
     playerName: "",
     lives: MAX_LIVES,
     guesses: [],
@@ -89,7 +104,16 @@ export function useGame() {
     score: 0,
   });
 
-  const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>(loadLeaderboard());
+  const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
+
+  // Load leaderboard on mount
+  useEffect(() => {
+    loadLeaderboard().then(setLeaderboard);
+  }, []);
+
+  const startRegistration = useCallback(() => {
+    setState(s => ({ ...s, phase: "register" }));
+  }, []);
 
   const register = useCallback((name: string) => {
     setState((s) => ({
@@ -111,10 +135,11 @@ export function useGame() {
 
         const dist = calculateDistance(x, y, prev.treasureX, prev.treasureY);
         const proximity = getProximityMessage(dist);
-        const newGuess: Guess = { x, y, distance: dist, proximity };
+        const score = computeScore(dist);
+        const newGuess: Guess = { x, y, distance: dist, proximity, score };
         const newGuesses = [...prev.guesses, newGuess];
         const newLives = prev.lives - 1;
-        const score = computeScore(dist);
+
 
         const isFinished = newLives === 0 || dist === 0;
 
@@ -126,10 +151,23 @@ export function useGame() {
             finalDistance: dist,
             timestamp: Date.now(),
           };
-          const updated = [...loadLeaderboard(), entry].sort((a, b) => b.score - a.score);
-          saveLeaderboard(updated);
-          setLeaderboard(updated);
+
+          // Optimistic update for immediate feedback
+          const optimisticList = [...leaderboard, entry].sort((a, b) => b.score - a.score).slice(0, 50);
+          setLeaderboard(optimisticList);
+
+          // Sync with server and update with true source of truth
+          saveLeaderboard(entry).then(serverData => {
+            if (serverData) setLeaderboard(serverData);
+          });
         }
+
+        // Fire and forget update to the simulation server
+        fetch('/api/target', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ x, y }),
+        }).catch(err => console.error("Failed to update target:", err));
 
         return {
           ...prev,
@@ -145,7 +183,7 @@ export function useGame() {
 
   const reset = useCallback(() => {
     setState({
-      phase: "register",
+      phase: "instructions",
       playerName: "",
       lives: MAX_LIVES,
       guesses: [],
@@ -153,7 +191,11 @@ export function useGame() {
       treasureY: randomCoord(),
       score: 0,
     });
+
+    // Reset simulation backend
+    fetch('/api/reset', { method: 'POST' })
+      .catch(err => console.error("Failed to reset simulation:", err));
   }, []);
 
-  return { state, leaderboard, register, guess, reset, gridSize: GRID_SIZE };
+  return { state, leaderboard, startRegistration, register, guess, reset, gridSize: GRID_SIZE };
 }

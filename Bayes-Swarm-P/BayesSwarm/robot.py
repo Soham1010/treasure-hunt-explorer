@@ -4,6 +4,8 @@
 
 import numpy as np 
 import pickle
+import time
+import os
 
 from BayesSwarm.util import get_distance_from_line, get_line_equation, check_point_is_between_two_points
 from BayesSwarm.util import tic, toc
@@ -32,7 +34,7 @@ class Robot:
         self.trajectory_history = np.array(start_location)
         
         self.waypoint_start = self.location
-        self.waypoint_end = []
+        self.waypoint_end = self.location # Initialize to current location to avoid empty array errors
         self.waypoint_history = self.waypoint_start
         self.movement_direction = []
         self.robot_heading = np.array([0,0])
@@ -144,14 +146,27 @@ class Robot:
 
     def plan_next_waypoint(self, t):
         tic()
-        input("give next waypoint")
+        # input("give next waypoint")
         # with open("/media/adamslab/Data/abhatt4/Bayes_Swarm_expts/Bayes-Swarm-P/BayesSwarm/position.txt", "r") as f:
         #     x, y = map(float, f.read().strip().split(","))
-
-        with open("/media/adamslab/Data/abhatt4/Bayes_Swarm_expts/Bayes-Swarm-P/BayesSwarm/position.txt", "r") as f:
-            last_line = f.readlines()[-1].strip()
-
-        x, y = map(float, last_line.split(","))
+    
+        position_file = os.path.join(os.path.dirname(__file__), "position.txt")
+        max_retries = 5
+        x, y = 0.0, 0.0
+        
+        for _ in range(max_retries):
+            try:
+                with open(position_file, "r") as f:
+                    lines = f.readlines()
+                    if lines:
+                        last_line = lines[-1].strip()
+                        if last_line:
+                            x, y = map(float, last_line.split(","))
+                            break
+            except Exception:
+                pass
+            time.sleep(0.1)
+            
         print(x, y)
         observation_history = self.get_observations()
         if np.size(observation_history) > 4 and self.decision_counter > 0:
@@ -167,7 +182,10 @@ class Robot:
         _ = self.decision_making.get_next_point(t, X_robot, y_robot)
 
 
-        self.waypoint_end = np.array([x, y])
+        if x != 0.0 or y != 0.0:
+             self.waypoint_end = np.array([x, y])
+        elif len(self.waypoint_end) == 0: # Should not happen with new init, but good for safety
+             self.waypoint_end = self.location
         computing_time = toc()
 
         if self.penalty_analysis_enable and t > 45:
@@ -343,6 +361,11 @@ class Robot:
 
     def get_time_to_source(self):
         is_on_the_path = False
+        # print(f"DEBUG: Start={self.waypoint_start}, End={self.waypoint_end}")
+        if len(self.waypoint_end) < 2:
+             print(f"CRITICAL ERROR: Invalid waypoint_end: {self.waypoint_end}")
+             return False, float('nan')
+             
         self.movement_line = get_line_equation(self.waypoint_start, self.waypoint_end)
         dist_separation = get_distance_from_line(self.movement_line, self.source_location)
         time_to_source = float('nan')
