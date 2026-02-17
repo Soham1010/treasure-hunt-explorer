@@ -68,7 +68,12 @@ def project_point_to_line(point_a, point_b, point_c):
     """
     v = point_b - point_a
     w = point_c - point_a
-    w_on_v = np.dot(w,v)*v/np.dot(v,v)
+    
+    v_dot = np.dot(v, v)
+    if v_dot == 0:
+        return np.zeros_like(v)
+        
+    w_on_v = np.dot(w,v)*v/v_dot
     return w_on_v
 
 def check_point_is_between_two_points(point_a, point_b, point_c):
