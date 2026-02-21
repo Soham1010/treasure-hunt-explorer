@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: treasure-hunt-explorer
+    runtime: python
+    buildCommand: bash build.sh
+    startCommand: gunicorn server:app --bind 0.0.0.0:$PORT & python Bayes-Swarm-P/run_case_studies.py
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.0"
+    plan: free

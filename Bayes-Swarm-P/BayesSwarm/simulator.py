@@ -7,6 +7,8 @@ import sys
 
 import numpy as np
 import pickle
+import matplotlib
+matplotlib.use('Agg')
 from matplotlib import pyplot as plt
 
 from scipy.io import savemat
@@ -605,7 +607,7 @@ class Simulator:
             fig.colorbar(surf, ax=ax, shrink=0.6, pad=0.1)
 
             plt.tight_layout()
-            plt.savefig("map.jpg")
+            plt.savefig(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "map.jpg"))
             plt.close()
 
             # --- 2D Heatmap Plot ---
@@ -617,7 +619,7 @@ class Simulator:
             ax2.set_xlabel("X (m)")
             ax2.set_ylabel("Y (m)")
             plt.tight_layout()
-            plt.savefig("heatmap.jpg")
+            plt.savefig(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "heatmap.jpg"))
             plt.close()
 
         sys.stdout.close()
